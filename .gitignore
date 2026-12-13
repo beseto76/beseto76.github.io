@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+desktop.ini
+
+# The files this site was built from. Kept on this computer only.
+_originals/
+.claude/

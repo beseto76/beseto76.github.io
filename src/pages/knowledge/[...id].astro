@@ -1,0 +1,31 @@
+---
+import { render } from 'astro:content';
+import ListColumn from '../../components/ListColumn.astro';
+import site from '../../../site.config.mjs';
+import Base from '../../layouts/Base.astro';
+import { formatDate, getPosts } from '../../lib/content.ts';
+
+export const getStaticPaths = async () =>
+  (await getPosts()).map((post) => ({ params: { id: post.id }, props: { post } }));
+
+const { post } = Astro.props;
+const { Content } = await render(post.entry);
+const items = (await getPosts()).map(({ title, topic, url }) => ({ title, note: topic, url }));
+---
+<Base title={post.title} description={post.description} type="article">
+  <ListColumn slot="list" label="Knowledge base" items={items} />
+  <article>
+    <div class="page-head">
+      <p class="meta">
+        {post.draft && <span class="draft">Draft</span>}
+        <a href={`/knowledge/topic/${post.topicSlug}/`}>{post.topic}</a>
+        {post.date && <time datetime={post.date.toISOString().slice(0, 10)}>{formatDate(post.date)}</time>}
+      </p>
+      <h1>{post.title}</h1>
+      {post.description && <p class="lead">{post.description}</p>}
+      <p class="source-note">{site.sourceNote}</p>
+    </div>
+    <div class="prose"><Content /></div>
+    {post.tags.length > 0 && <ul class="tags" aria-label="Tags">{post.tags.map((tag) => <li>{tag}</li>)}</ul>}
+  </article>
+</Base>

@@ -1,0 +1,18 @@
+---
+interface Props { name: string; label: string; legend?: boolean }
+const { name, label, legend = false } = Astro.props;
+const files = import.meta.glob<string>('../assets/*-graph.svg', { query: '?raw', import: 'default', eager: true });
+const svg = files[`../assets/${name}-graph.svg`];
+if (!svg) throw new Error(`No picture called src/assets/${name}-graph.svg`);
+---
+<figure class="graph-figure">
+  <div role="img" aria-label={label} set:html={svg.replace('role="img"', 'aria-hidden="true"')} />
+  {legend && (
+    <figcaption>
+      <span class="key source">Sources</span>
+      <span class="key concept">Concepts</span>
+      <span class="key entity">Companies and standards bodies</span>
+      <span class="key synthesis">Answers</span>
+    </figcaption>
+  )}
+</figure>

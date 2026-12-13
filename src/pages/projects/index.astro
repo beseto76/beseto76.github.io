@@ -1,0 +1,21 @@
+---
+import Graph from '../../components/Graph.astro';
+import Base from '../../layouts/Base.astro';
+import { getProjects } from '../../lib/content.ts';
+const projects = await getProjects();
+---
+<Base title="Projects" description="Things Jimmy Kim has built, starting with two AI-maintained knowledge wikis.">
+  <div class="page-head">
+    <h1>Projects</h1>
+    <p class="lead">Knowledge bases built from web search, with an AI agent doing the filing.</p>
+  </div>
+  <ul class="projects">
+    {projects.map(({ id, data }) => (
+      <li><a href={`/projects/${id}/`}>
+        {data.graph && <Graph name={data.graph} label={data.graphLabel ?? ''} />}
+        <h2>{data.title}</h2>
+        <p>{data.description}</p>
+      </a></li>
+    ))}
+  </ul>
+</Base>

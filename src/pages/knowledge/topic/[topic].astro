@@ -1,0 +1,18 @@
+---
+import PostList from '../../../components/PostList.astro';
+import Base from '../../../layouts/Base.astro';
+import { getPosts, getTopics } from '../../../lib/content.ts';
+
+export const getStaticPaths = async () =>
+  (await getTopics()).map((topic) => ({ params: { topic: topic.slug }, props: { topic } }));
+
+const { topic } = Astro.props;
+const posts = (await getPosts()).filter((post) => post.topicSlug === topic.slug);
+---
+<Base title={topic.name} description={`Posts about ${topic.name}.`}>
+  <div class="page-head">
+    <p class="meta"><a href="/knowledge/">Knowledge base</a></p>
+    <h1>{topic.name}</h1>
+  </div>
+  <PostList posts={posts} />
+</Base>

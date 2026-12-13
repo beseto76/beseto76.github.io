@@ -1,0 +1,13 @@
+---
+import PostList from '../../components/PostList.astro';
+import Base from '../../layouts/Base.astro';
+import { getPosts } from '../../lib/content.ts';
+const posts = await getPosts();
+---
+<Base title="Knowledge base" description="Posts on SMT defects and electronics assembly. The content is the outcome of web search.">
+  <div class="page-head">
+    <h1>Knowledge base</h1>
+    <p class="lead">What I'm learning. Every post is the outcome of web search, with links to the sources.</p>
+  </div>
+  {posts.length ? <PostList posts={posts} /> : <p>No posts yet.</p>}
+</Base>

@@ -1,0 +1,97 @@
+---
+import site from '../../site.config.mjs';
+import badge from '../assets/badge.svg?raw';
+import { getTopics } from '../lib/content.ts';
+import Icon from './Icon.astro';
+
+const path = decodeURI(Astro.url.pathname);
+const pages = [
+  { href: '/', label: 'Home', icon: 'home' },
+  { href: '/about/', label: 'About', icon: 'user' },
+  { href: '/projects/', label: 'Projects', icon: 'projects' },
+  { href: '/knowledge/', label: 'Knowledge base', icon: 'book' },
+  { href: '/contact/', label: 'Contact', icon: 'mail' },
+] as const;
+const topics = await getTopics();
+const isTopic = path.startsWith('/knowledge/topic/');
+const current = (href: string) =>
+  path === href ? 'page' : href !== '/' && !isTopic && path.startsWith(href) ? 'true' : undefined;
+---
+<header class="sidebar">
+  <div class="brand-row">
+    <a class="brand" href="/">
+      <span class="badge" aria-hidden="true" set:html={badge} />
+      <span>{site.name}</span>
+    </a>
+    <button class="icon-button mobile-only" type="button" data-search aria-label="Search"><Icon name="search" size={20} /></button>
+    <button class="icon-button mobile-only" type="button" data-menu aria-label="Menu" aria-expanded="false" aria-controls="menu">
+      <span class="when-closed"><Icon name="menu" size={22} /></span>
+      <span class="when-open"><Icon name="close" size={22} /></span>
+    </button>
+  </div>
+
+  <div class="menu" id="menu">
+    <button class="search-button desktop-only" type="button" data-search>
+      <Icon name="search" size={16} /> Search <kbd data-shortcut>Ctrl K</kbd>
+    </button>
+
+    <nav aria-label="Main">
+      <ul>
+        {pages.map(({ href, label, icon }) => (
+          <li><a href={href} aria-current={current(href)}><Icon name={icon} /> {label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    {topics.length > 0 && (
+      <nav aria-labelledby="topics-label">
+        <p class="nav-label" id="topics-label">Topics</p>
+        <ul>
+          {topics.map(({ name, slug, count }) => {
+            const href = `/knowledge/topic/${slug}/`;
+            return (
+              <li><a href={href} aria-current={current(href)}><Icon name="hash" size={16} /> {name} <span class="count">{count}</span></a></li>
+            );
+          })}
+        </ul>
+      </nav>
+    )}
+
+    <fieldset class="theme">
+      <legend class="sr-only">Colour theme</legend>
+      {([['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['auto', 'Match my device', 'auto']] as const).map(([value, label, icon]) => (
+        <label title={label}>
+          <input type="radio" name="theme" value={value} checked={value === 'auto'} />
+          <Icon name={icon} size={16} /><span class="sr-only">{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  </div>
+</header>
+
+<script>
+  const menuButton = document.querySelector<HTMLButtonElement>('[data-menu]')!;
+  const setMenu = (open: boolean) => {
+    menuButton.setAttribute('aria-expanded', String(open));
+    document.documentElement.toggleAttribute('data-menu-open', open);
+  };
+  menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+      setMenu(false);
+      menuButton.focus();
+    }
+  });
+
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('[data-shortcut]')!.textContent = '⌘ K';
+
+  const root = document.documentElement;
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
+    input.checked = input.value === (root.dataset.theme ?? 'auto');
+    input.addEventListener('change', () => {
+      if (input.value === 'auto') delete root.dataset.theme;
+      else root.dataset.theme = input.value;
+      try { localStorage.setItem('theme', input.value); } catch {}
+    });
+  }
+</script>

@@ -1,0 +1,81 @@
+---
+import site from '../../site.config.mjs';
+import Icon from '../components/Icon.astro';
+import Base from '../layouts/Base.astro';
+---
+<Base title="Contact" description={`Write to ${site.name}.`}>
+  <div class="page-head">
+    <h1>Contact</h1>
+    <p class="lead">Write your message here and it opens in your own email app, ready to send. Nothing is stored on this site.</p>
+  </div>
+
+  <form class="form" data-to={site.email} hidden>
+    <label>Your name <input name="name" autocomplete="name" required maxlength="100" /></label>
+    <label><span>Subject <small>(optional)</small></span> <input name="subject" maxlength="150" /></label>
+    <label>Message <textarea name="message" required></textarea></label>
+    <button class="button"><Icon name="mail" /> Open in my email app</button>
+  </form>
+
+  <div class="after" role="status" hidden>
+    <p data-note></p>
+    <div class="actions">
+      <button class="button quiet" type="button" data-copy><Icon name="copy" size={16} /> <span>Copy message</span></button>
+      <a class="button quiet" data-gmail target="_blank" rel="noopener">Open in Gmail</a>
+    </div>
+  </div>
+
+  <p class="section">Or write to me directly: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+</Base>
+
+<script>
+  import { buildMessage, gmailUrl, mailtoUrl, MAX_URL } from '../lib/mailto.ts';
+
+  const form = document.querySelector<HTMLFormElement>('.form')!;
+  const after = document.querySelector<HTMLElement>('.after')!;
+  const note = after.querySelector('[data-note]')!;
+  const copy = after.querySelector<HTMLButtonElement>('[data-copy]')!;
+  const gmail = after.querySelector<HTMLAnchorElement>('[data-gmail]')!;
+  const to = form.dataset.to!;
+  const read = () => {
+    const data = new FormData(form);
+    const get = (name: string) => String(data.get(name) ?? '');
+    return buildMessage({ name: get('name'), subject: get('subject'), message: get('message') });
+  };
+
+  // Spaces alone don't count as an answer.
+  const required = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[required]');
+  for (const field of required) {
+    const check = () => field.setCustomValidity(field.value && !field.value.trim() ? 'Please fill in this field.' : '');
+    field.addEventListener('input', check);
+  }
+
+  form.hidden = false;
+  form.addEventListener('input', () => { after.hidden = true; });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const message = read();
+    const url = mailtoUrl(to, message);
+    const fits = url.length <= MAX_URL;
+
+    copy.querySelector('span')!.textContent = 'Copy message';
+    gmail.hidden = !fits;
+    gmail.href = fits ? gmailUrl(to, message) : '';
+    note.textContent = fits
+      ? `Your email app should now be open with the message filled in. If nothing happened, copy the message and send it to ${to}, or open it in Gmail.`
+      : `This message is too long to hand over to an email app in one go. Copy it and paste it into an email to ${to}.`;
+    after.hidden = false;
+    after.scrollIntoView({ block: 'nearest' });
+    if (fits) window.location.href = url;
+  });
+
+  copy.addEventListener('click', async () => {
+    const { subject, body } = read();
+    const label = copy.querySelector('span')!;
+    try {
+      await navigator.clipboard.writeText(`${subject}\n\n${body.replace(/\r\n/g, '\n')}`);
+      label.textContent = 'Copied';
+    } catch {
+      label.textContent = "Couldn't copy. Select the text above instead.";
+    }
+  });
+</script>

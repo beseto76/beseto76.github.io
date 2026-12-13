@@ -1,0 +1,30 @@
+---
+import { render } from 'astro:content';
+import Graph from '../../components/Graph.astro';
+import Icon from '../../components/Icon.astro';
+import ListColumn from '../../components/ListColumn.astro';
+import site from '../../../site.config.mjs';
+import Base from '../../layouts/Base.astro';
+import { getProjects } from '../../lib/content.ts';
+
+export const getStaticPaths = async () =>
+  (await getProjects()).map((project) => ({ params: { id: project.id }, props: { project } }));
+
+const { project } = Astro.props;
+const { data } = project;
+const { Content } = await render(project);
+const items = (await getProjects()).map((p) => ({ title: p.data.title, url: `/projects/${p.id}/` }));
+---
+<Base title={data.title} description={data.description} type="article">
+  <ListColumn slot="list" label="Projects" items={items} />
+  <article>
+    <div class="page-head">
+      <h1>{data.title}</h1>
+      <p class="lead">{data.description}</p>
+      <p class="source-note">{site.sourceNote}</p>
+      {data.link && <a class="button" href={data.link}>{data.linkLabel} <Icon name="external" size={16} /></a>}
+    </div>
+    {data.graph && <Graph name={data.graph} label={data.graphLabel ?? ''} legend />}
+    <div class="prose"><Content /></div>
+  </article>
+</Base>

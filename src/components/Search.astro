@@ -1,0 +1,109 @@
+---
+import Icon from './Icon.astro';
+---
+<dialog class="search" aria-label="Search this site">
+  <form method="dialog" role="search">
+    <Icon name="search" />
+    <input type="search" placeholder="Search posts, projects and pages" aria-label="Search" autocomplete="off" autofocus />
+    <button class="icon-button" aria-label="Close search"><Icon name="close" /></button>
+  </form>
+  <p class="search-status" role="status"></p>
+  <ul class="search-results"></ul>
+</dialog>
+
+<script>
+  type Page = { title: string; url: string; kind: string; text: string };
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.search')!;
+  const input = dialog.querySelector('input')!;
+  const status = dialog.querySelector('.search-status')!;
+  const list = dialog.querySelector('.search-results')!;
+  let pages: Promise<Page[]> | undefined;
+
+  function open() {
+    pages ??= fetch('/search.json').then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    });
+    if (!dialog.open) dialog.showModal();
+    input.select();
+    void update();
+  }
+
+  /** The words around the first match, with every match marked. */
+  function excerpt(text: string, words: string[]) {
+    const lower = text.toLowerCase();
+    const found = words.map((word) => lower.indexOf(word)).filter((i) => i >= 0);
+    let start = Math.max(0, (found.length ? Math.min(...found) : 0) - 50);
+    if (start > 0) start = text.indexOf(' ', start) + 1;
+    const p = document.createElement('p');
+    if (start > 0) p.append('… ');
+    const pattern = new RegExp(`(${words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+    text.slice(start, start + 170).split(pattern).forEach((part, i) => {
+      p.append(i % 2 ? Object.assign(document.createElement('mark'), { textContent: part }) : part);
+    });
+    if (start + 170 < text.length) p.append(' …');
+    return p;
+  }
+
+  async function update() {
+    const query = input.value.trim().toLowerCase();
+    const words = query.split(/\s+/).filter(Boolean);
+    let all: Page[];
+    try {
+      all = await pages!;
+    } catch {
+      pages = undefined;
+      status.textContent = "Search didn't load. Close it and try again.";
+      return;
+    }
+    if (query !== input.value.trim().toLowerCase()) return;
+
+    const inTitle = (page: Page) => words.filter((word) => page.title.toLowerCase().includes(word)).length;
+    const hits = words.length
+      ? all
+          .filter((page) => words.every((word) => `${page.title} ${page.text}`.toLowerCase().includes(word)))
+          .sort((a, b) => inTitle(b) - inTitle(a))
+      : [];
+    if (!words.length) status.textContent = '';
+    else if (!hits.length) status.textContent = `Nothing matches “${input.value.trim()}”.`;
+    else status.textContent = hits.length === 1 ? '1 result' : `${hits.length} results`;
+
+    list.replaceChildren(
+      ...hits.map((page) => {
+        const link = Object.assign(document.createElement('a'), { href: page.url });
+        link.append(
+          Object.assign(document.createElement('strong'), { textContent: page.title }),
+          Object.assign(document.createElement('span'), { textContent: page.kind }),
+          excerpt(page.text, words),
+        );
+        const item = document.createElement('li');
+        item.append(link);
+        return item;
+      }),
+    );
+  }
+
+  for (const button of document.querySelectorAll('[data-search]')) button.addEventListener('click', open);
+  input.addEventListener('input', update);
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      open();
+      return;
+    }
+    if (!dialog.open) return;
+    const links = [...list.querySelectorAll('a')];
+    if (event.key === 'Enter' && event.target === input) {
+      event.preventDefault();
+      if (!event.isComposing) links[0]?.click();
+    } else if (links.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      const next = links.indexOf(document.activeElement as HTMLAnchorElement) + (event.key === 'ArrowDown' ? 1 : -1);
+      (next < 0 ? input : links[Math.min(next, links.length - 1)]).focus();
+    }
+  });
+</script>

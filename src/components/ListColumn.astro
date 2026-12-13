@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro';
+interface Props {
+  label: string;
+  items: { title: string; note?: string; url: string }[];
+}
+const { label, items } = Astro.props;
+const path = decodeURI(Astro.url.pathname);
+---
+<nav class="list-column" aria-label={label}>
+  <button type="button" class="list-toggle" aria-expanded="false" aria-controls="section-list">
+    {label} <span class="count">{items.length}</span> <Icon name="down" />
+  </button>
+  <p class="list-label">{label}</p>
+  <ul id="section-list">
+    {items.map(({ title, note, url }) => (
+      <li><a href={url} aria-current={path === url ? 'page' : undefined}><strong>{title}</strong>{note && <span>{note}</span>}</a></li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.list-toggle');
+  toggle?.addEventListener('click', () =>
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true')),
+  );
+</script>
